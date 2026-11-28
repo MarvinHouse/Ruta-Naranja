@@ -36,8 +36,15 @@ const Auth = {
           { "data-clerk-publishable-key": CLERK_PUBLISHABLE_KEY }))
         .then(async () => {
         try {
+          // La app vive en /Si-For-Her/, no en la raíz del dominio: hay que decirle a Clerk a dónde regresar.
+          const home = location.origin + location.pathname;
           await window.Clerk.load({
             ui: { ClerkUI: window.__internal_ClerkUICtor },
+            signInForceRedirectUrl: home,
+            signUpForceRedirectUrl: home,
+            signInFallbackRedirectUrl: home,
+            signUpFallbackRedirectUrl: home,
+            afterSignOutUrl: home,
             appearance: {
               layout: { unsafe_disableDevelopmentModeWarnings: true },
               variables: { colorPrimary: "#f97316" },
