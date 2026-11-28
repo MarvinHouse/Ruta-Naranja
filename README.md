@@ -6,7 +6,7 @@
 
 Proyecto del **Super Intelligence Hackathon Chihuahua 2026**, track **SI for Her**. Construido 100% con **Super Intelligence (SI)**.
 
-🔗 **App en vivo:** https://marvinhouse.github.io/Si-For-Her/
+🔗 **App en vivo:** https://marvinhouse.github.io/Ruta-Naranja/
 
 ---
 
