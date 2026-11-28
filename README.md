@@ -34,13 +34,21 @@ Los datos se comparten **en vivo**: lo que una usuaria reporta, todas lo ven al 
 - **Registrar un negocio requiere cuenta** (Clerk, con Google o correo). Reportar peligro no, para proteger a quien reporta.
 - La marca de "verificada" solo la pone el equipo; la base de datos impide crear puntos ya verificados o con votos inflados.
 
-## Tecnología
+## Arquitectura
 
-- Mapa: [Leaflet](https://leafletjs.com/) + OpenStreetMap
-- Base de datos en vivo: [Supabase](https://supabase.com/) (Postgres + Realtime, con reglas de seguridad por fila)
-- Inicio de sesión: [Clerk](https://clerk.com/) (JS v6)
-- Hosting: GitHub Pages, sin servidor propio
-- Todo el código fue generado con Super Intelligence (SI)
+Ruta Naranja es una **aplicación web dinámica** con frontend, backend y usuarios:
+
+- **Frontend** (JavaScript + [Leaflet](https://leafletjs.com/) + OpenStreetMap): mapa interactivo, formularios, validación comunitaria y cálculo de la zona segura más cercana. Publicado en GitHub Pages.
+- **Backend** ([Supabase](https://supabase.com/)): base de datos Postgres con API REST, **tiempo real** (los puntos nuevos aparecen en todos los dispositivos sin recargar), **reglas de seguridad por fila** y **funciones en el servidor** (`vote`, `flag`) que actualizan los contadores sin permitir editar nada más.
+- **Usuarios** ([Clerk](https://clerk.com/) v6): inicio de sesión con Google o correo para registrar negocios y validar puntos.
+- Todo el código fue generado con **Super Intelligence (SI)**.
+
+```
+Celular / compu ──► App web (GitHub Pages)
+                        │
+                        ├──► Clerk ............ inicio de sesión
+                        └──► Supabase ......... Postgres + API + Realtime + funciones
+```
 
 ## Estructura del repo
 
@@ -58,7 +66,7 @@ Los datos se comparten **en vivo**: lo que una usuaria reporta, todas lo ven al 
 
 ## Cómo correrlo en tu compu
 
-No necesita instalar nada: es una página estática que habla con Supabase y Clerk.
+El frontend no necesita compilarse; se conecta al backend en Supabase y a Clerk ya configurados. Solo levanta un servidor local:
 
 ```bash
 python -m http.server 5173
