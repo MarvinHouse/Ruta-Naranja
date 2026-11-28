@@ -120,6 +120,8 @@ function trust(p) {
 }
 
 function isHidden(p) {
+  // Los negocios solo aparecen cuando el equipo los aprueba (revisión manual).
+  if (p.kind === "safe" && !p.verified) return true;
   const up = p.votes || 0, down = p.flags || 0;
   return !p.verified && down >= 3 && down > up;
 }
@@ -259,7 +261,7 @@ function openForm(kind) {
   form.reset();
   $("#modal").dataset.kind = kind;
   $("#form-title").textContent = kind === "safe" ? "🧡 Registrar zona segura" : "⚠️ Reportar peligro";
-  form.elements.name.required = kind === "safe";
+  for (const n of ["name", "owner_name", "phone", "address", "accepted_code"]) form.elements[n].required = kind === "safe";
   $("#modal").classList.remove("hidden");
   (kind === "safe" ? form.elements.name : form.elements.danger).focus();
 }
@@ -287,13 +289,25 @@ $("#form").addEventListener("submit", async (e) => {
         offers: [...f.querySelectorAll('input[name="offers"]:checked')].map((i) => i.value) }
     : { ...base, danger: f.elements.danger.value, when_text: f.elements.when_text.value };
 
+  const verification = kind === "safe" ? {
+    owner_name: f.elements.owner_name.value.trim().slice(0, 80),
+    phone: f.elements.phone.value.trim().slice(0, 20),
+    address: f.elements.address.value.trim().slice(0, 200),
+    link: f.elements.link.value.trim().slice(0, 300),
+    accepted_code: f.elements.accepted_code.checked,
+    clerk_user_id: Auth.user?.id || null,
+    email: Auth.user?.primaryEmailAddress?.emailAddress || null,
+  } : null;
+
   const submitBtn = f.querySelector('button[type="submit"]');
   submitBtn.disabled = true;
   try {
-    await DB.add(place);
+    await DB.add(place, verification);
     closeForm();
     setMode(null);
-    toast(kind === "safe" ? "¡Gracias! Tu zona segura ya aparece en el mapa 🧡" : "Reporte guardado. Gracias por cuidar a otras 💜");
+    toast(kind === "safe"
+      ? "✅ Solicitud enviada. El equipo revisará tu negocio (llamada o visita) y aparecerá en el mapa cuando se apruebe 🧡"
+      : "Reporte guardado. Gracias por cuidar a otras 💜", 6000);
     await refresh();
   } catch (err) {
     console.error(err);

@@ -31,7 +31,12 @@ Los datos se comparten **en vivo**: lo que una usuaria reporta, todas lo ven al 
 - **Validar o desmentir**: en cada zona segura, "✅ Fui y es segura" o "🚩 Es falsa / ya no existe"; en cada reporte, "👀 Yo también lo vi" o "🚩 No es cierto / ya no pasa". Para opinar hay que iniciar sesión con **Clerk**.
 - **Estado visible**: cada punto dice si está "⏳ sin validar", "✅ validado por N personas", "⚠️ en duda" o "✔ verificado por el equipo". Los puntos sin validar se ven más tenues.
 - **Limpieza automática**: un punto con 3 marcas de falso o más (y más falsos que validaciones) se oculta del mapa.
-- **Registrar un negocio requiere cuenta** (Clerk, con Google o correo). Reportar peligro no, para proteger a quien reporta.
+- **Verificación de negocios en 4 pasos (revisión manual):**
+  1. La dueña inicia sesión con Clerk y llena una **solicitud de verificación**: responsable, teléfono, dirección y link de Google Maps o redes del negocio.
+  2. Acepta el **código de Zona Segura**: recibir a cualquier persona que pida ayuda, no juzgarla ni compartir sus datos, dejarla esperar y llamar al 911 si está en peligro.
+  3. El negocio **no aparece en el mapa** mientras el equipo lo revisa por llamada, visita o sus redes. Sus datos de contacto quedan en una tabla privada que nadie puede leer desde la app.
+  4. Si se aprueba, aparece en el mapa con la marca **"✔ Verificada"**.
+- Reportar peligro no requiere cuenta, para proteger a quien reporta.
 - La marca de "verificada" solo la pone el equipo; la base de datos impide crear puntos ya verificados o con votos inflados.
 
 ## Arquitectura

@@ -244,3 +244,9 @@ img.logo { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; displ
   .top-actions { width: 100%; display: grid; grid-template-columns: auto auto 1fr; gap: 6px; }
   .top-actions .btn { font-size: 12px; padding: 7px 8px; }
 }
+
+/* Solicitud de verificación */
+.verify-box { display: grid; gap: 10px; background: var(--orange-soft); border: 1px solid #fed7aa; border-radius: 12px; padding: 12px; }
+.verify-box h3 { margin: 0; font-size: 14px; }
+.modal-box label.code { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; font-size: 12px; }
+.modal-box label.code input { margin-top: 2px; }

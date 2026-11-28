@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ruta Naranja · Mapa de zonas seguras</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="icon" type="image/png" href="favicon.png?v=11" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=11" />
+  <link rel="icon" type="image/png" href="favicon.png?v=13" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=13" />
   <meta name="theme-color" content="#f97316" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <img class="logo" src="logo.png?v=11" alt="Logo de Ruta Naranja" width="44" height="44" />
+      <img class="logo" src="logo.png?v=13" alt="Logo de Ruta Naranja" width="44" height="44" />
       <div>
         <h1>Ruta Naranja</h1>
         <p>Mapa colaborativo de seguridad · pensado para mujeres, abierto a todas las personas</p>
@@ -111,6 +111,27 @@
             <label class="chip"><input type="checkbox" name="offers" value="Esperar transporte" /> Esperar transporte</label>
           </div>
         </label>
+
+        <div class="verify-box">
+          <h3>🔒 Solicitud de verificación</h3>
+          <p class="hint small">Tu negocio <strong>no aparecerá en el mapa</strong> hasta que el equipo de Ruta Naranja lo revise (llamada, visita o revisión de redes). Estos datos son <strong>privados</strong>: no se muestran en la app.</p>
+          <label>Nombre de la responsable
+            <input name="owner_name" maxlength="80" placeholder="Nombre y apellido" />
+          </label>
+          <label>Teléfono del negocio
+            <input name="phone" type="tel" maxlength="20" placeholder="Ej. 614 123 4567" />
+          </label>
+          <label>Dirección completa
+            <input name="address" maxlength="200" placeholder="Calle, número, colonia" />
+          </label>
+          <label>Google Maps, Facebook o Instagram del negocio
+            <input name="link" type="url" maxlength="300" placeholder="https://..." />
+          </label>
+          <label class="code">
+            <input type="checkbox" name="accepted_code" />
+            <span>Acepto el <strong>código de Zona Segura</strong>: recibir a cualquier persona que pida ayuda, no juzgarla ni compartir sus datos, dejarla esperar el tiempo que necesite y llamar al 911 si está en peligro.</span>
+          </label>
+        </div>
       </div>
 
       <!-- Reporte -->
@@ -152,10 +173,10 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="data.js?v=11"></script>
-  <script src="oficiales.js?v=11"></script>
-  <script src="alertas.js?v=11"></script>
-  <script src="auth.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="data.js?v=13"></script>
+  <script src="oficiales.js?v=13"></script>
+  <script src="alertas.js?v=13"></script>
+  <script src="auth.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

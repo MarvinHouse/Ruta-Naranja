@@ -62,12 +62,18 @@ const DB = {
     try { return JSON.parse(raw); } catch { return structuredClone(SEED); }
   },
 
-  async add(place) {
-    const clean = {};
+  // verification: datos privados de la dueña (solo para zonas seguras).
+  async add(place, verification) {
+    const clean = { id: crypto.randomUUID() };
     for (const k of ALLOWED_FIELDS) if (place[k] !== undefined) clean[k] = place[k];
     if (sb) {
       const { error } = await sb.from("places").insert(clean);
       if (error) throw error;
+      if (verification) {
+        // Tabla privada: se puede insertar, pero nadie puede leerla desde la app.
+        const { error: e2 } = await sb.from("verification_requests").insert({ ...verification, place_id: clean.id });
+        if (e2) throw e2;
+      }
       return;
     }
     const all = await DB.list();

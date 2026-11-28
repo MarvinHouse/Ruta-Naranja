@@ -48,3 +48,24 @@ grant execute on function flag(uuid) to anon, authenticated;
 
 -- Actualizaciones en vivo para todas las usuarias.
 alter publication supabase_realtime add table places;
+
+-- Solicitudes de verificación de negocios (revisión manual del equipo).
+-- PRIVADA: la app puede insertar, pero nadie puede leerla con la clave pública.
+-- El equipo las revisa en Table Editor y, si aprueba, pone places.verified = true.
+create table if not exists verification_requests (
+  id uuid primary key default gen_random_uuid(),
+  place_id uuid references places(id) on delete cascade,
+  owner_name text not null check (char_length(owner_name) between 2 and 80),
+  phone text not null check (char_length(phone) between 7 and 20),
+  address text not null check (char_length(address) between 5 and 200),
+  link text check (char_length(link) <= 300),
+  accepted_code boolean not null,
+  clerk_user_id text,
+  email text,
+  status text not null default 'pendiente' check (status in ('pendiente','aprobada','rechazada')),
+  created_at timestamptz not null default now()
+);
+alter table verification_requests enable row level security;
+grant insert on public.verification_requests to anon, authenticated;
+create policy "solicitar" on verification_requests for insert
+  with check (accepted_code = true and status = 'pendiente');
