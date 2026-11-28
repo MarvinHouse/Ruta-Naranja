@@ -345,6 +345,14 @@ $("#official-list").innerHTML = OFFICIAL.map((o) => `<li class="official">
   <a target="_blank" rel="noopener" href="${directionsUrl(o)}">Cómo llegar →</a>
 </li>`).join("");
 
+// ---------- alertas en medios ----------
+$("#media-alerts").innerHTML = MEDIA_ALERTS.map((a) => `<div class="alert-item">
+  <strong>${esc(a.title)}</strong>
+  <small>${esc(a.date)}</small>
+  <div class="alert-cols">${a.colonias.map((c) => `<span>${esc(c)}</span>`).join("")}</div>
+  <a target="_blank" rel="noopener" href="${esc(a.url)}">Fuente: ${esc(a.source)} →</a>
+</div>`).join("");
+
 // ---------- arranque ----------
 refresh();
 DB.subscribe(() => refresh());
