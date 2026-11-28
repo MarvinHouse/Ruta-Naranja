@@ -235,3 +235,12 @@ details summary { cursor: pointer; font-size: 14px; }
 .popup .trust.doubt { color: #b45309; }
 .popup .actions.react { flex-wrap: wrap; }
 .popup .reacted { font-size: 12px; color: var(--muted); }
+
+/* Logo */
+img.logo { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; display: block; }
+@media (max-width: 760px) { img.logo { width: 36px; height: 36px; } }
+@media (max-width: 760px) {
+  .topbar { padding: 8px 12px; gap: 8px; }
+  .top-actions { width: 100%; display: grid; grid-template-columns: auto auto 1fr; gap: 6px; }
+  .top-actions .btn { font-size: 12px; padding: 7px 8px; }
+}
