@@ -36,7 +36,13 @@ const Auth = {
           { "data-clerk-publishable-key": CLERK_PUBLISHABLE_KEY }))
         .then(async () => {
         try {
-          await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+          await window.Clerk.load({
+            ui: { ClerkUI: window.__internal_ClerkUICtor },
+            appearance: {
+              layout: { unsafe_disableDevelopmentModeWarnings: true },
+              variables: { colorPrimary: "#f97316" },
+            },
+          });
           Auth.clerk = window.Clerk;
           Auth.clerk.addListener(() => Auth.render());
           Auth.render();

@@ -75,26 +75,36 @@ const DB = {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
   },
 
-  hasVoted(id) {
-    return JSON.parse(localStorage.getItem(VOTED_KEY) || "[]").includes(id);
+  // Reacción guardada en este navegador: "up" (validó) o "down" (marcó falso).
+  reaction(id) {
+    const r = JSON.parse(localStorage.getItem(VOTED_KEY + "-r") || "{}");
+    if (r[id]) return r[id];
+    // compatibilidad con votos anteriores
+    return JSON.parse(localStorage.getItem(VOTED_KEY) || "[]").includes(id) ? "up" : null;
   },
 
-  async vote(id) {
-    if (DB.hasVoted(id)) return false;
+  hasVoted(id) { return !!DB.reaction(id); },
+
+  async react(id, kind) { // kind: "up" | "down"
+    if (DB.reaction(id)) return false;
+    const fn = kind === "up" ? "vote" : "flag";
+    const col = kind === "up" ? "votes" : "flags";
     if (sb) {
-      const { error } = await sb.rpc("vote", { place_id: id });
+      const { error } = await sb.rpc(fn, { place_id: id });
       if (error) throw error;
     } else {
       const all = await DB.list();
       const p = all.find((x) => x.id === id);
-      if (p) p.votes = (p.votes || 0) + 1;
+      if (p) p[col] = (p[col] || 0) + 1;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
     }
-    const voted = JSON.parse(localStorage.getItem(VOTED_KEY) || "[]");
-    voted.push(id);
-    localStorage.setItem(VOTED_KEY, JSON.stringify(voted));
+    const r = JSON.parse(localStorage.getItem(VOTED_KEY + "-r") || "{}");
+    r[id] = kind;
+    localStorage.setItem(VOTED_KEY + "-r", JSON.stringify(r));
     return true;
   },
+
+  vote(id) { return DB.react(id, "up"); },
 
   // Llama onChange cuando alguien más agrega o vota (solo en modo en vivo).
   subscribe(onChange) {

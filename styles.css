@@ -226,3 +226,12 @@ details summary { cursor: pointer; font-size: 14px; }
 .auth-box { display: flex; align-items: center; gap: 8px; }
 .auth-name { font-size: 13px; color: var(--muted); }
 @media (max-width: 760px) { .auth-name { display: none; } }
+
+/* Validación comunitaria */
+.pin.unverified { opacity: .6; border-style: dashed; }
+.popup .trust { font-size: 12px; font-weight: 600; margin: 8px 0 4px; }
+.popup .trust.ok { color: #15803d; }
+.popup .trust.pending { color: var(--muted); }
+.popup .trust.doubt { color: #b45309; }
+.popup .actions.react { flex-wrap: wrap; }
+.popup .reacted { font-size: 12px; color: var(--muted); }

@@ -81,18 +81,20 @@ function popupHtml(p) {
       </div>
     </div>`;
   }
-  const voted = DB.hasVoted(p.id);
+  const status = trust(p);
+  const statusHtml = `<p class="trust ${status.cls}">${status.label}</p>`;
+  const react = reactButtons(p);
   if (p.kind === "safe") {
     const offers = (p.offers || []).map((o) => `<span>${esc(o)}</span>`).join("");
     return `<div class="popup">
-      <span class="tag">🧡 Zona segura${p.verified ? " · ✔ verificada" : ""}</span>
+      <span class="tag">🧡 Zona segura${p.verified ? " · ✔ verificada por el equipo" : ""}</span>
       <h3>${esc(p.name || "Zona segura")}</h3>
       <p>${esc(p.category)}${p.hours ? ` · ${esc(p.hours)}` : ""}</p>
       ${offers ? `<div class="offers">${offers}</div>` : ""}
       ${p.description ? `<p>${esc(p.description)}</p>` : ""}
-      <p><small>${p.votes || 0} mujeres confían en este lugar</small></p>
+      ${statusHtml}
+      ${react}
       <div class="actions">
-        <button class="btn" data-vote="${esc(p.id)}" ${voted ? "disabled" : ""}>${voted ? "✔ Votaste" : "🧡 Confío en este lugar"}</button>
         <a class="btn" target="_blank" rel="noopener" href="${directionsUrl(p)}">Cómo llegar</a>
       </div>
     </div>`;
@@ -102,28 +104,57 @@ function popupHtml(p) {
     <h3>${esc(p.danger || "Peligro")}</h3>
     <p>${esc(p.when_text)}</p>
     ${p.description ? `<p>${esc(p.description)}</p>` : ""}
-    <p><small>${p.votes || 0} mujeres también lo vieron</small></p>
-    <div class="actions">
-      <button class="btn" data-vote="${esc(p.id)}" ${voted ? "disabled" : ""}>${voted ? "✔ Confirmado" : "👀 Yo también lo vi"}</button>
-    </div>
+    ${statusHtml}
+    ${react}
+  </div>`;
+}
+
+// Nivel de confianza según validaciones (votes) y marcas de falso (flags).
+function trust(p) {
+  const up = p.votes || 0, down = p.flags || 0;
+  const what = p.kind === "safe" ? "validar" : "confirmar";
+  if (p.verified) return { cls: "ok", label: "✔ Verificada por el equipo de Ruta Naranja" };
+  if (down >= 2 && down >= up) return { cls: "doubt", label: `⚠️ En duda: ${down} personas dicen que no es cierto` };
+  if (up >= 2) return { cls: "ok", label: `✅ ${p.kind === "safe" ? "Validada" : "Confirmado"} por ${up} personas` + (down ? ` · 🚩 ${down}` : "") };
+  return { cls: "pending", label: `⏳ Sin ${what} todavía${up ? ` (${up})` : ""}${down ? ` · 🚩 ${down}` : ""}` };
+}
+
+function isHidden(p) {
+  const up = p.votes || 0, down = p.flags || 0;
+  return !p.verified && down >= 3 && down > up;
+}
+
+function reactButtons(p) {
+  const r = DB.reaction(p.id);
+  if (r) {
+    return `<p class="reacted">${r === "up" ? "✔ Ya lo validaste. ¡Gracias!" : "🚩 Ya lo marcaste como falso. ¡Gracias!"}</p>`;
+  }
+  const upLabel = p.kind === "safe" ? "✅ Fui y es segura" : "👀 Yo también lo vi";
+  const downLabel = p.kind === "safe" ? "🚩 Es falsa / ya no existe" : "🚩 No es cierto / ya no pasa";
+  return `<div class="actions react">
+    <button class="btn" data-react="up" data-id="${esc(p.id)}">${upLabel}</button>
+    <button class="btn" data-react="down" data-id="${esc(p.id)}">${downLabel}</button>
   </div>`;
 }
 
 map.on("popupopen", (e) => {
-  const btn = e.popup.getElement().querySelector("[data-vote]");
-  if (!btn) return;
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    try {
-      const ok = await DB.vote(btn.dataset.vote);
-      toast(ok ? "¡Gracias por tu voto!" : "Ya habías votado aquí");
-      await refresh(btn.dataset.vote);
-    } catch (err) {
-      console.error(err);
-      toast("No se pudo guardar el voto");
-      btn.disabled = false;
-    }
-  });
+  e.popup.getElement().querySelectorAll("[data-react]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      if (!(await Auth.require("Para validar o marcar como falso, inicia sesión. Así cada persona cuenta una sola vez."))) return;
+      const kind = btn.dataset.react;
+      btn.parentElement.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try {
+        const ok = await DB.react(btn.dataset.id, kind);
+        toast(!ok ? "Ya habías opinado sobre este punto"
+          : kind === "up" ? "¡Gracias por validar! 🧡" : "Gracias. Si más personas lo marcan, se ocultará del mapa.");
+        await refresh(btn.dataset.id);
+      } catch (err) {
+        console.error(err);
+        toast("No se pudo guardar. Intenta otra vez.");
+        btn.parentElement.querySelectorAll("button").forEach((b) => (b.disabled = false));
+      }
+    })
+  );
 });
 
 // ---------- dibujar ----------
@@ -131,14 +162,14 @@ function render(reopenId) {
   layer.clearLayers();
   markers.clear();
   for (const p of visible()) {
-    const m = L.marker([p.lat, p.lng], { icon: icon(p) }).bindPopup(() => popupHtml(p), { maxWidth: 260 });
+    const m = L.marker([p.lat, p.lng], { icon: icon(p, p.kind !== "official" && trust(p).cls !== "ok" ? "unverified" : "") }).bindPopup(() => popupHtml(p), { maxWidth: 260 });
     m.addTo(layer);
     markers.set(p.id, m);
   }
 
   $("#count-official").textContent = OFFICIAL.length;
-  $("#count-safe").textContent = places.filter((p) => p.kind === "safe").length;
-  $("#count-report").textContent = places.filter((p) => p.kind === "report").length;
+  $("#count-safe").textContent = places.filter((p) => p.kind === "safe" && !isHidden(p)).length;
+  $("#count-report").textContent = places.filter((p) => p.kind === "report" && !isHidden(p)).length;
   renderList();
 
   if (reopenId && markers.has(reopenId)) markers.get(reopenId).openPopup();
@@ -150,7 +181,7 @@ function visible() {
   const showReport = $("#f-report").checked;
   return [
     ...(showOfficial ? officialMapped : []),
-    ...places.filter((p) => (p.kind === "safe" ? showSafe : showReport)),
+    ...places.filter((p) => !isHidden(p) && (p.kind === "safe" ? showSafe : showReport)),
   ];
 }
 
@@ -311,7 +342,7 @@ $("#btn-nearest").addEventListener("click", async () => {
     origin = map.getCenter();
     toast("Sin tu ubicación: buscamos desde el centro del mapa.");
   }
-  const safe = [...officialMapped, ...places.filter((p) => p.kind === "safe")];
+  const safe = [...officialMapped, ...places.filter((p) => p.kind === "safe" && !isHidden(p))];
   if (!safe.length) return toast("Todavía no hay zonas seguras registradas.");
 
   const best = safe
