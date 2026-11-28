@@ -20,23 +20,30 @@ const Auth = {
     if (!CLERK_PUBLISHABLE_KEY) return (Auth.ready = Promise.resolve(null));
     // El dominio de Clerk viene codificado dentro de la publishable key.
     const fapi = atob(CLERK_PUBLISHABLE_KEY.split("_")[2]).replace(/\$$/, "");
-    Auth.ready = new Promise((resolve) => {
+    const addScript = (src, attrs = {}) => new Promise((ok, fail) => {
       const s = document.createElement("script");
-      s.src = `https://${fapi}/npm/@clerk/clerk-js@5/dist/clerk.browser.js`;
-      s.async = true;
+      s.src = src;
       s.crossOrigin = "anonymous";
-      s.setAttribute("data-clerk-publishable-key", CLERK_PUBLISHABLE_KEY);
-      s.onload = async () => {
+      for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
+      s.onload = ok;
+      s.onerror = fail;
+      document.head.appendChild(s);
+    });
+    Auth.ready = new Promise((resolve) => {
+      // Clerk 6: las ventanas de inicio de sesión vienen en un paquete aparte (@clerk/ui).
+      addScript(`https://${fapi}/npm/@clerk/ui@1/dist/ui.browser.js`)
+        .then(() => addScript(`https://${fapi}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`,
+          { "data-clerk-publishable-key": CLERK_PUBLISHABLE_KEY }))
+        .then(async () => {
         try {
-          await window.Clerk.load({ localization: { locale: "es-MX" } });
+          await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
           Auth.clerk = window.Clerk;
           Auth.clerk.addListener(() => Auth.render());
           Auth.render();
         } catch (e) { console.error("Clerk", e); }
         resolve(Auth.clerk);
-      };
-      s.onerror = () => { console.error("No se pudo cargar Clerk"); resolve(null); };
-      document.head.appendChild(s);
+        })
+        .catch(() => { console.error("No se pudo cargar Clerk"); resolve(null); });
     });
     return Auth.ready;
   },
