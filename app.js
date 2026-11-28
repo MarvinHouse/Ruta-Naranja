@@ -346,12 +346,55 @@ $("#official-list").innerHTML = OFFICIAL.map((o) => `<li class="official">
 </li>`).join("");
 
 // ---------- alertas en medios ----------
+const alertLayer = L.layerGroup().addTo(map);
+const alertCircles = new Map(); // colonia -> circle
+
+for (const a of MEDIA_ALERTS) {
+  const isLight = a.id === "luz";
+  for (const z of a.zones) {
+    if (z.lat == null) continue;
+    const c = L.circle([z.lat, z.lng], {
+      radius: 450,
+      color: isLight ? "#1f1a17" : "#7c3aed",
+      weight: 2,
+      dashArray: "6 6",
+      fillColor: isLight ? "#1f1a17" : "#7c3aed",
+      fillOpacity: 0.18,
+    }).bindPopup(`<div class="popup">
+      <span class="tag report">${isLight ? "💡 Sin alumbrado" : "🚨 Zona con alerta de seguridad"}</span>
+      <h3>Col. ${esc(z.colonia)}</h3>
+      <p>${esc(a.title)} (${esc(a.date)}).</p>
+      <p class="warn">Área aproximada de la colonia. Un operativo no significa que toda la colonia sea peligrosa: camina con precaución, sobre todo de noche.</p>
+      <p><a target="_blank" rel="noopener" href="${esc(a.url)}">Fuente: ${esc(a.source)}</a></p>
+    </div>`, { maxWidth: 260 });
+    c.addTo(alertLayer);
+    alertCircles.set(z.colonia, c);
+  }
+}
+
+$("#f-alerts").addEventListener("change", (e) => {
+  if (e.target.checked) alertLayer.addTo(map); else map.removeLayer(alertLayer);
+});
+
 $("#media-alerts").innerHTML = MEDIA_ALERTS.map((a) => `<div class="alert-item">
   <strong>${esc(a.title)}</strong>
   <small>${esc(a.date)}</small>
-  <div class="alert-cols">${a.colonias.map((c) => `<span>${esc(c)}</span>`).join("")}</div>
+  <div class="alert-cols">${a.zones.map((z) => z.lat == null
+    ? `<span title="Ubicación sin confirmar">${esc(z.colonia)} *</span>`
+    : `<span class="go" data-col="${esc(z.colonia)}">📍 ${esc(z.colonia)}</span>`).join("")}</div>
   <a target="_blank" rel="noopener" href="${esc(a.url)}">Fuente: ${esc(a.source)} →</a>
-</div>`).join("");
+</div>`).join("") + `<p class="hint small">* Sin ubicar en el mapa: no pudimos confirmar dónde está la colonia.</p>`;
+
+$("#media-alerts").addEventListener("click", (e) => {
+  const s = e.target.closest("[data-col]");
+  if (!s) return;
+  const c = alertCircles.get(s.dataset.col);
+  $("#f-alerts").checked = true;
+  alertLayer.addTo(map);
+  map.flyTo(c.getLatLng(), 15, { duration: 0.6 });
+  setTimeout(() => c.openPopup(), 700);
+});
+$("#count-alerts").textContent = alertCircles.size;
 
 // ---------- arranque ----------
 refresh();

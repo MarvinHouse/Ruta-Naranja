@@ -215,3 +215,9 @@ details summary { cursor: pointer; font-size: 14px; }
 .alert-cols { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 .alert-cols span { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 11px; }
 .alert-item a { font-size: 11px; color: var(--danger); }
+.dot.alert { background: rgba(124,58,237,.25); border: 2px dashed var(--danger); width: 14px; height: 14px; }
+.stats.four { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.stats.four strong { font-size: 18px; }
+.stats.four span { font-size: 11px; }
+.alert-cols span.go { cursor: pointer; }
+.alert-cols span.go:hover { border-color: var(--danger); }
