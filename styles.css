@@ -221,3 +221,8 @@ details summary { cursor: pointer; font-size: 14px; }
 .stats.four span { font-size: 11px; }
 .alert-cols span.go { cursor: pointer; }
 .alert-cols span.go:hover { border-color: var(--danger); }
+
+/* Clerk */
+.auth-box { display: flex; align-items: center; gap: 8px; }
+.auth-name { font-size: 13px; color: var(--muted); }
+@media (max-width: 760px) { .auth-name { display: none; } }

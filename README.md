@@ -34,6 +34,7 @@ Los datos se comparten **en vivo**: lo que una usuaria reporta, todas lo ven al 
 
 - Mapa: [Leaflet](https://leafletjs.com/) + OpenStreetMap
 - Base de datos en vivo: [Supabase](https://supabase.com/) (Postgres + Realtime, con reglas de seguridad por fila)
+- Inicio de sesión: [Clerk](https://clerk.com/) para que las dueñas de negocios registren su local como zona segura (reportar peligro sigue siendo anónimo)
 - Hosting: GitHub Pages
 - Todo el código fue generado con Super Intelligence (SI)
 

@@ -196,7 +196,11 @@ async function refresh(reopenId) {
 
 // ---------- agregar puntos ----------
 document.querySelectorAll(".btn.mode").forEach((b) =>
-  b.addEventListener("click", () => setMode(mode === b.dataset.mode ? null : b.dataset.mode))
+  b.addEventListener("click", async () => {
+    const next = mode === b.dataset.mode ? null : b.dataset.mode;
+    if (next === "safe" && !(await Auth.require("Para registrar tu negocio como zona segura, inicia sesión 🧡"))) return;
+    setMode(next);
+  })
 );
 
 function setMode(m) {
@@ -242,6 +246,7 @@ $("#form").addEventListener("submit", async (e) => {
   if (!pending) return;
   const f = e.target;
   const kind = $("#modal").dataset.kind;
+  if (kind === "safe" && !(await Auth.require("Inicia sesión para registrar tu negocio."))) return;
   const base = { kind, lat: pending.lat, lng: pending.lng, description: f.elements.description.value.trim().slice(0, 500) };
   const place = kind === "safe"
     ? { ...base,
@@ -397,5 +402,6 @@ $("#media-alerts").addEventListener("click", (e) => {
 $("#count-alerts").textContent = alertCircles.size;
 
 // ---------- arranque ----------
+Auth.load();
 refresh();
 DB.subscribe(() => refresh());

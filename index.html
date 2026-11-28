@@ -17,6 +17,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <div id="auth-box" class="auth-box"></div>
       <button id="btn-locate" class="btn ghost" title="Usar mi ubicación">📍 Mi ubicación</button>
       <button id="btn-nearest" class="btn primary">🧡 Zona segura más cercana</button>
     </div>
@@ -27,8 +28,8 @@
       <section class="card">
         <h2>¿Qué quieres hacer?</h2>
         <div class="mode-buttons">
-          <button class="btn mode" data-mode="safe">🧡 Registrar zona segura</button>
-          <button class="btn mode" data-mode="report">⚠️ Reportar peligro</button>
+          <button class="btn mode" data-mode="safe">🧡 Registrar mi negocio como zona segura</button>
+          <button class="btn mode" data-mode="report">⚠️ Reportar peligro (anónimo)</button>
         </div>
         <p id="mode-hint" class="hint">Elige una opción y luego toca el mapa en el lugar exacto.</p>
       </section>
@@ -151,6 +152,7 @@
   <script src="data.js"></script>
   <script src="oficiales.js"></script>
   <script src="alertas.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
