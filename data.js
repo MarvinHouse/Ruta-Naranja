@@ -5,8 +5,10 @@
 // Si están vacíos, la app funciona sola en este navegador (localStorage).
 // ---------------------------------------------------------------
 
-const SUPABASE_URL = "";      // ej. "https://abcd1234.supabase.co"
-const SUPABASE_ANON_KEY = ""; // la "anon public key" (nunca la service_role)
+const SUPABASE_URL = "https://nqvrcxafbjsvcllezorq.supabase.co";
+// Clave pública (publishable). Es segura en el navegador: las reglas RLS protegen la tabla.
+// Nunca pongas aquí la secret / service_role key.
+const SUPABASE_ANON_KEY = "sb_publishable_gDFP6-moKqAIsCZJgWNicA_uzr0CGYX";
 
 // Centro por defecto: Plaza de Armas, Chihuahua.
 const DEFAULT_CENTER = [28.6353, -106.0761];
