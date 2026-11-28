@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruta Naranja · Mapa de zonas seguras</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">●</span>
+      <div>
+        <h1>Ruta Naranja</h1>
+        <p>Mapa colaborativo de zonas seguras para mujeres</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-locate" class="btn ghost" title="Usar mi ubicación">📍 Mi ubicación</button>
+      <button id="btn-nearest" class="btn primary">🧡 Zona segura más cercana</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="card">
+        <h2>¿Qué quieres hacer?</h2>
+        <div class="mode-buttons">
+          <button class="btn mode" data-mode="safe">🧡 Registrar zona segura</button>
+          <button class="btn mode" data-mode="report">⚠️ Reportar peligro</button>
+        </div>
+        <p id="mode-hint" class="hint">Elige una opción y luego toca el mapa en el lugar exacto.</p>
+      </section>
+
+      <section class="card">
+        <h2>Mostrar en el mapa</h2>
+        <label class="check"><input type="checkbox" id="f-safe" checked /> <span class="dot safe"></span> Zonas seguras</label>
+        <label class="check"><input type="checkbox" id="f-report" checked /> <span class="dot report"></span> Reportes de peligro</label>
+        <div class="stats">
+          <div><strong id="count-safe">0</strong><span>zonas seguras</span></div>
+          <div><strong id="count-report">0</strong><span>reportes</span></div>
+        </div>
+      </section>
+
+      <section class="card list-card">
+        <h2>Cerca de ti</h2>
+        <ul id="place-list" class="place-list"></ul>
+      </section>
+
+      <button id="btn-reset" class="link">Restablecer datos de ejemplo</button>
+    </aside>
+
+    <div id="map"></div>
+  </main>
+
+  <!-- Modal: formulario -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <form id="form" class="modal-box">
+      <h2 id="form-title">Nuevo punto</h2>
+
+      <!-- Zona segura -->
+      <div class="fields-safe">
+        <label>Nombre del lugar
+          <input name="name" placeholder="Ej. Estética Lupita" />
+        </label>
+        <label>Tipo de lugar
+          <select name="category">
+            <option>Estética / salón de belleza</option>
+            <option>Cafetería / restaurante</option>
+            <option>Tienda / abarrotes</option>
+            <option>Farmacia</option>
+            <option>Librería</option>
+            <option>Gimnasio</option>
+            <option>Otro</option>
+          </select>
+        </label>
+        <label>Horario
+          <input name="hours" placeholder="Ej. Lun–Sáb 9:00–20:00" />
+        </label>
+        <label>¿Qué ofreces?
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="offers" value="Refugio temporal" checked /> Refugio temporal</label>
+            <label class="chip"><input type="checkbox" name="offers" value="Cargar celular" /> Cargar celular</label>
+            <label class="chip"><input type="checkbox" name="offers" value="Baño" /> Baño</label>
+            <label class="chip"><input type="checkbox" name="offers" value="Llamar a alguien" /> Llamar a alguien</label>
+            <label class="chip"><input type="checkbox" name="offers" value="Esperar transporte" /> Esperar transporte</label>
+          </div>
+        </label>
+      </div>
+
+      <!-- Reporte -->
+      <div class="fields-report">
+        <label>Tipo de peligro
+          <select name="danger">
+            <option>💡 Poca luz</option>
+            <option>🚫 Acoso</option>
+            <option>🌑 Calle solitaria</option>
+            <option>🚗 Seguimiento en auto</option>
+            <option>🏚️ Lote baldío / construcción abandonada</option>
+            <option>⚠️ Otro</option>
+          </select>
+        </label>
+        <label>¿Cuándo pasa?
+          <select name="when_text">
+            <option>De noche</option>
+            <option>Todo el día</option>
+            <option>En la tarde</option>
+            <option>Fines de semana</option>
+          </select>
+        </label>
+      </div>
+
+      <label>Descripción
+        <textarea name="description" rows="3" placeholder="Cuéntanos un poco más (opcional)"></textarea>
+      </label>
+
+      <p class="hint small">No compartas datos personales tuyos ni de otras personas.</p>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel" class="btn ghost">Cancelar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

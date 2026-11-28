@@ -1,0 +1,313 @@
+// Ruta Naranja: lógica del mapa. Hecho con Super Intelligence (SI).
+
+const $ = (sel) => document.querySelector(sel);
+
+const map = L.map("map", { zoomControl: true }).setView(DEFAULT_CENTER, 16);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: "&copy; OpenStreetMap",
+}).addTo(map);
+
+const layer = L.layerGroup().addTo(map);
+const markers = new Map(); // id -> marker
+
+let places = [];
+let mode = null;      // "safe" | "report" | null
+let pending = null;   // latlng elegido para el nuevo punto
+let me = null;        // ubicación de la usuaria
+let meMarker = null;
+let routeLine = null;
+
+// ---------- utilidades ----------
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function toast(msg, ms = 2800) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add("hidden"), ms);
+}
+
+function timeAgo(iso) {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return "ahora";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  return `hace ${Math.round(h / 24)} d`;
+}
+
+function distM(a, b) {
+  return map.distance(a, b);
+}
+
+function fmtDist(m) {
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+function icon(p, extra = "") {
+  if (p.kind === "safe") {
+    return L.divIcon({ className: "", html: `<div class="pin safe ${extra}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+  }
+  return L.divIcon({ className: "", html: `<div class="pin report ${extra}">!</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+}
+
+// ---------- popups ----------
+function popupHtml(p) {
+  const voted = DB.hasVoted(p.id);
+  if (p.kind === "safe") {
+    const offers = (p.offers || []).map((o) => `<span>${esc(o)}</span>`).join("");
+    return `<div class="popup">
+      <span class="tag">🧡 Zona segura${p.verified ? " · ✔ verificada" : ""}</span>
+      <h3>${esc(p.name || "Zona segura")}</h3>
+      <p>${esc(p.category)}${p.hours ? ` · ${esc(p.hours)}` : ""}</p>
+      ${offers ? `<div class="offers">${offers}</div>` : ""}
+      ${p.description ? `<p>${esc(p.description)}</p>` : ""}
+      <p><small>${p.votes || 0} mujeres confían en este lugar</small></p>
+      <div class="actions">
+        <button class="btn" data-vote="${esc(p.id)}" ${voted ? "disabled" : ""}>${voted ? "✔ Votaste" : "🧡 Confío en este lugar"}</button>
+        <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${p.lat},${p.lng}">Cómo llegar</a>
+      </div>
+    </div>`;
+  }
+  return `<div class="popup">
+    <span class="tag report">Reporte · ${esc(timeAgo(p.created_at))}</span>
+    <h3>${esc(p.danger || "Peligro")}</h3>
+    <p>${esc(p.when_text)}</p>
+    ${p.description ? `<p>${esc(p.description)}</p>` : ""}
+    <p><small>${p.votes || 0} mujeres también lo vieron</small></p>
+    <div class="actions">
+      <button class="btn" data-vote="${esc(p.id)}" ${voted ? "disabled" : ""}>${voted ? "✔ Confirmado" : "👀 Yo también lo vi"}</button>
+    </div>
+  </div>`;
+}
+
+map.on("popupopen", (e) => {
+  const btn = e.popup.getElement().querySelector("[data-vote]");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try {
+      const ok = await DB.vote(btn.dataset.vote);
+      toast(ok ? "¡Gracias por tu voto!" : "Ya habías votado aquí");
+      await refresh(btn.dataset.vote);
+    } catch (err) {
+      console.error(err);
+      toast("No se pudo guardar el voto");
+      btn.disabled = false;
+    }
+  });
+});
+
+// ---------- dibujar ----------
+function render(reopenId) {
+  layer.clearLayers();
+  markers.clear();
+  const showSafe = $("#f-safe").checked;
+  const showReport = $("#f-report").checked;
+
+  for (const p of places) {
+    if ((p.kind === "safe" && !showSafe) || (p.kind === "report" && !showReport)) continue;
+    const m = L.marker([p.lat, p.lng], { icon: icon(p) }).bindPopup(() => popupHtml(p), { maxWidth: 260 });
+    m.addTo(layer);
+    markers.set(p.id, m);
+  }
+
+  $("#count-safe").textContent = places.filter((p) => p.kind === "safe").length;
+  $("#count-report").textContent = places.filter((p) => p.kind === "report").length;
+  renderList();
+
+  if (reopenId && markers.has(reopenId)) markers.get(reopenId).openPopup();
+}
+
+function renderList() {
+  const origin = me || map.getCenter();
+  const showSafe = $("#f-safe").checked;
+  const showReport = $("#f-report").checked;
+  const items = places
+    .filter((p) => (p.kind === "safe" ? showSafe : showReport))
+    .map((p) => ({ p, d: distM(origin, [p.lat, p.lng]) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 8);
+
+  const ul = $("#place-list");
+  if (!items.length) {
+    ul.innerHTML = `<li class="empty">No hay puntos todavía.</li>`;
+    return;
+  }
+  ul.innerHTML = items
+    .map(({ p, d }) => `<li class="${p.kind}" data-id="${esc(p.id)}">
+      ${p.kind === "safe" ? "🧡 " + esc(p.name) : esc(p.danger)}
+      <small>${fmtDist(d)} · ${p.kind === "safe" ? esc(p.category) : esc(p.when_text)}</small>
+    </li>`)
+    .join("");
+}
+
+$("#place-list").addEventListener("click", (e) => {
+  const li = e.target.closest("li[data-id]");
+  if (!li) return;
+  const p = places.find((x) => x.id === li.dataset.id);
+  if (!p) return;
+  map.flyTo([p.lat, p.lng], 17, { duration: 0.6 });
+  markers.get(p.id)?.openPopup();
+});
+
+async function refresh(reopenId) {
+  try {
+    places = await DB.list();
+  } catch (err) {
+    console.error(err);
+    toast("No se pudieron cargar los datos");
+  }
+  render(reopenId);
+}
+
+// ---------- agregar puntos ----------
+document.querySelectorAll(".btn.mode").forEach((b) =>
+  b.addEventListener("click", () => setMode(mode === b.dataset.mode ? null : b.dataset.mode))
+);
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll(".btn.mode").forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
+  document.body.classList.toggle("picking", !!m);
+  const hint = $("#mode-hint");
+  if (m) {
+    hint.textContent = m === "safe" ? "👉 Toca el mapa donde está tu negocio." : "👉 Toca el mapa donde viste el peligro.";
+    hint.classList.add("on");
+  } else {
+    hint.textContent = "Elige una opción y luego toca el mapa en el lugar exacto.";
+    hint.classList.remove("on");
+  }
+}
+
+map.on("click", (e) => {
+  if (!mode) return;
+  pending = e.latlng;
+  openForm(mode);
+});
+
+function openForm(kind) {
+  const form = $("#form");
+  form.reset();
+  $("#modal").dataset.kind = kind;
+  $("#form-title").textContent = kind === "safe" ? "🧡 Registrar zona segura" : "⚠️ Reportar peligro";
+  form.elements.name.required = kind === "safe";
+  $("#modal").classList.remove("hidden");
+  (kind === "safe" ? form.elements.name : form.elements.danger).focus();
+}
+
+function closeForm() {
+  $("#modal").classList.add("hidden");
+  pending = null;
+}
+
+$("#btn-cancel").addEventListener("click", closeForm);
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeForm(); });
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!pending) return;
+  const f = e.target;
+  const kind = $("#modal").dataset.kind;
+  const base = { kind, lat: pending.lat, lng: pending.lng, description: f.elements.description.value.trim().slice(0, 500) };
+  const place = kind === "safe"
+    ? { ...base,
+        name: f.elements.name.value.trim().slice(0, 80),
+        category: f.elements.category.value,
+        hours: f.elements.hours.value.trim().slice(0, 80),
+        offers: [...f.querySelectorAll('input[name="offers"]:checked')].map((i) => i.value) }
+    : { ...base, danger: f.elements.danger.value, when_text: f.elements.when_text.value };
+
+  const submitBtn = f.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  try {
+    await DB.add(place);
+    closeForm();
+    setMode(null);
+    toast(kind === "safe" ? "¡Gracias! Tu zona segura ya aparece en el mapa 🧡" : "Reporte guardado. Gracias por cuidar a otras 💜");
+    await refresh();
+  } catch (err) {
+    console.error(err);
+    toast("No se pudo guardar. Intenta otra vez.");
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+
+// ---------- filtros ----------
+$("#f-safe").addEventListener("change", () => render());
+$("#f-report").addEventListener("change", () => render());
+map.on("moveend", () => { if (!me) renderList(); });
+
+// ---------- ubicación ----------
+function locate() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        me = L.latLng(pos.coords.latitude, pos.coords.longitude);
+        if (meMarker) meMarker.setLatLng(me);
+        else meMarker = L.marker(me, {
+          icon: L.divIcon({ className: "", html: `<div class="pin me"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }),
+          zIndexOffset: 1000,
+        }).addTo(map).bindPopup("Estás aquí");
+        renderList();
+        resolve(me);
+      },
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  });
+}
+
+$("#btn-locate").addEventListener("click", async () => {
+  const pos = await locate();
+  if (pos) map.flyTo(pos, 17, { duration: 0.6 });
+  else toast("No pudimos obtener tu ubicación. Revisa los permisos.");
+});
+
+$("#btn-nearest").addEventListener("click", async () => {
+  let origin = me || (await locate());
+  if (!origin) {
+    origin = map.getCenter();
+    toast("Sin tu ubicación: buscamos desde el centro del mapa.");
+  }
+  const safe = places.filter((p) => p.kind === "safe");
+  if (!safe.length) return toast("Todavía no hay zonas seguras registradas.");
+
+  const best = safe
+    .map((p) => ({ p, d: distM(origin, [p.lat, p.lng]) }))
+    .sort((a, b) => a.d - b.d)[0];
+
+  $("#f-safe").checked = true;
+  render();
+  const target = L.latLng(best.p.lat, best.p.lng);
+  if (routeLine) map.removeLayer(routeLine);
+  routeLine = L.polyline([origin, target], { color: "#f97316", weight: 4, dashArray: "8 8" }).addTo(map);
+  map.flyToBounds(L.latLngBounds([origin, target]).pad(0.4), { duration: 0.8 });
+
+  const m = markers.get(best.p.id);
+  m.setIcon(icon(best.p, "pulse"));
+  setTimeout(() => m.openPopup(), 900);
+  const mins = Math.max(1, Math.round(best.d / 80));
+  toast(`🧡 ${best.p.name}: a ${fmtDist(best.d)} (~${mins} min caminando)`, 5000);
+});
+
+// ---------- reset (solo modo local) ----------
+if (DB.isLive) {
+  $("#btn-reset").remove();
+} else {
+  $("#btn-reset").addEventListener("click", async () => {
+    DB.reset();
+    await refresh();
+    toast("Datos de ejemplo restablecidos");
+  });
+}
+
+// ---------- arranque ----------
+refresh();
+DB.subscribe(() => refresh());
