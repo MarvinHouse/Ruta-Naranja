@@ -38,6 +38,6 @@ Los datos se comparten **en vivo**: lo que una usuaria reporta, todas lo ven al 
 
 ## Equipo
 
-- _Nombre 1_
-- _Nombre 2_
-- _Nombre 3_
+- Alan Jaziel Rodela Ortiz
+- Natasha Rodela Ortiz
+- Damián Raziel Viramontes Leyva
