@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.png" alt="Logo de Ruta Naranja" width="120"></p>
+
 # 🧡 Ruta Naranja
 
 **Mapa colaborativo en vivo donde las mujeres de Chihuahua reportan calles peligrosas y encuentran, a un toque, la zona segura más cercana.**
@@ -17,26 +19,60 @@ Muchas mujeres caminan con miedo: no saben qué calles tienen poca luz o reporte
 Ruta Naranja está pensada para mujeres, pero abierta a todas las personas. Junta cuatro cosas en un solo mapa:
 
 - ★ **Puntos Naranja oficiales**: los 53 lugares del programa del Municipio de Chihuahua (gasolineras US Fuel, Farmacias del Ahorro, empresas y edificios públicos) con personal capacitado para recibir y orientar a mujeres en situación de violencia. [Fuente oficial](https://www.municipiochihuahua.gob.mx/CCS/Prensa/Ubica_d%C3%B3nde_se_encuentran_los_Puntos_Naranjas_en_Chihuahua_Capital) (abril 2023). Las ubicaciones en el mapa son aproximadas; "Cómo llegar" usa la dirección oficial.
-- 🟣 **Reportes de las usuarias**: poca luz, acoso, calles solitarias, seguimiento en auto o lotes baldíos. Otras mujeres pueden confirmar con "👀 Yo también lo vi".
+- 🟣 **Reportes de la comunidad**: poca luz, acoso, calles solitarias, seguimiento en auto o lotes baldíos. Reportar es **anónimo**.
 - 🟠 **Zonas seguras de la comunidad**: negocios como estéticas, cafés, farmacias o librerías que se registran para recibir a quien lo necesite y dicen qué ofrecen (refugio temporal, cargar el celular, baño, esperar transporte).
 - 🚨 **Zonas con alertas de seguridad**: colonias de Chihuahua capital donde la Dirección de Seguridad Pública Municipal hizo operativos contra robos y delitos de alto impacto, o que se reportan sin alumbrado, según notas de Tiempo.com.mx (agosto a noviembre de 2026). Cada zona enlaza a su fuente.
 - 🧡 **Botón "Zona segura más cercana"**: con tu ubicación, te muestra al instante a dónde ir y cuánto tardas caminando.
 
 Los datos se comparten **en vivo**: lo que una usuaria reporta, todas lo ven al momento.
 
-## Confianza y seguridad
+## Confianza: la comunidad valida y el mapa se limpia solo
 
-- Nadie se puede marcar como "verificada" desde la app; solo el equipo lo hace después de revisar el negocio.
-- Cada persona vota una sola vez por punto.
-- La app pide no compartir datos personales y protege el texto que escriben las usuarias.
+- **Validar o desmentir**: en cada zona segura, "✅ Fui y es segura" o "🚩 Es falsa / ya no existe"; en cada reporte, "👀 Yo también lo vi" o "🚩 No es cierto / ya no pasa". Para opinar hay que iniciar sesión con **Clerk**.
+- **Estado visible**: cada punto dice si está "⏳ sin validar", "✅ validado por N personas", "⚠️ en duda" o "✔ verificado por el equipo". Los puntos sin validar se ven más tenues.
+- **Limpieza automática**: un punto con 3 marcas de falso o más (y más falsos que validaciones) se oculta del mapa.
+- **Registrar un negocio requiere cuenta** (Clerk, con Google o correo). Reportar peligro no, para proteger a quien reporta.
+- La marca de "verificada" solo la pone el equipo; la base de datos impide crear puntos ya verificados o con votos inflados.
 
 ## Tecnología
 
 - Mapa: [Leaflet](https://leafletjs.com/) + OpenStreetMap
 - Base de datos en vivo: [Supabase](https://supabase.com/) (Postgres + Realtime, con reglas de seguridad por fila)
-- Inicio de sesión: [Clerk](https://clerk.com/) para que las dueñas de negocios registren su local como zona segura (reportar peligro sigue siendo anónimo)
-- Hosting: GitHub Pages
+- Inicio de sesión: [Clerk](https://clerk.com/) (JS v6)
+- Hosting: GitHub Pages, sin servidor propio
 - Todo el código fue generado con Super Intelligence (SI)
+
+## Estructura del repo
+
+| Archivo | Qué hace |
+|---|---|
+| `index.html` | La página: barra superior, panel lateral, mapa y formulario |
+| `styles.css` | Diseño (naranja = seguro, morado = peligro), versión celular y computadora |
+| `app.js` | Lógica del mapa: pines, popups, formularios, validación, filtros, zona más cercana |
+| `data.js` | Conexión a Supabase (leer, agregar, validar, marcar como falso, tiempo real) |
+| `auth.js` | Inicio de sesión con Clerk |
+| `oficiales.js` | Los 53 Puntos Naranja oficiales del Municipio de Chihuahua |
+| `alertas.js` | Colonias con alertas de seguridad en medios, con su fuente |
+| `supabase/schema.sql` | Tablas, reglas de seguridad y funciones de la base de datos |
+| `logo.png`, `favicon.png`, `apple-touch-icon.png` | Logo e íconos |
+
+## Cómo correrlo en tu compu
+
+No necesita instalar nada: es una página estática que habla con Supabase y Clerk.
+
+```bash
+python -m http.server 5173
+# abre http://localhost:5173
+```
+
+Para usar tu propia base de datos: crea un proyecto en Supabase, corre `supabase/schema.sql` en el SQL Editor y pon tu URL y tu publishable key en `data.js`. Para tu propio inicio de sesión, pon tu publishable key de Clerk en `auth.js`.
+
+## Siguientes pasos
+
+- Conectar Clerk con Supabase para que la base de datos exija una sola opinión por cuenta.
+- Que los reportes caduquen si nadie los confirma en 30 días.
+- Revisión de reportes con SI para detectar spam o datos personales.
+- Dominio propio y Clerk en modo producción.
 
 ## Equipo
 
