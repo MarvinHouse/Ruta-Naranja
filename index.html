@@ -35,12 +35,22 @@
 
       <section class="card">
         <h2>Mostrar en el mapa</h2>
-        <label class="check"><input type="checkbox" id="f-safe" checked /> <span class="dot safe"></span> Zonas seguras</label>
+        <label class="check"><input type="checkbox" id="f-official" checked /> <span class="dot official">★</span> Puntos Naranja oficiales</label>
+        <label class="check"><input type="checkbox" id="f-safe" checked /> <span class="dot safe"></span> Zonas seguras de la comunidad</label>
         <label class="check"><input type="checkbox" id="f-report" checked /> <span class="dot report"></span> Reportes de peligro</label>
-        <div class="stats">
-          <div><strong id="count-safe">0</strong><span>zonas seguras</span></div>
+        <div class="stats three">
+          <div><strong id="count-official">0</strong><span>oficiales</span></div>
+          <div><strong id="count-safe">0</strong><span>comunidad</span></div>
           <div><strong id="count-report">0</strong><span>reportes</span></div>
         </div>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary><strong>★ Lista oficial de Puntos Naranja</strong></summary>
+          <p class="hint small">Lugares con personal capacitado para recibir y orientar a mujeres en situación de violencia. Programa del Municipio de Chihuahua (lista publicada en abril de 2023; confirma antes de ir). <a id="official-source" target="_blank" rel="noopener">Ver fuente</a></p>
+          <ul id="official-list" class="place-list official-list"></ul>
+        </details>
       </section>
 
       <section class="card list-card">
@@ -129,6 +139,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
+  <script src="oficiales.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

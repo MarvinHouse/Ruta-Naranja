@@ -14,10 +14,11 @@ Muchas mujeres caminan con miedo: no saben qué calles tienen poca luz o reporte
 
 ## La solución
 
-Ruta Naranja junta dos cosas en un solo mapa:
+Ruta Naranja junta tres cosas en un solo mapa:
 
+- ★ **Puntos Naranja oficiales**: los 53 lugares del programa del Municipio de Chihuahua (gasolineras US Fuel, Farmacias del Ahorro, empresas y edificios públicos) con personal capacitado para recibir y orientar a mujeres en situación de violencia. [Fuente oficial](https://www.municipiochihuahua.gob.mx/CCS/Prensa/Ubica_d%C3%B3nde_se_encuentran_los_Puntos_Naranjas_en_Chihuahua_Capital) (abril 2023). Las ubicaciones en el mapa son aproximadas; "Cómo llegar" usa la dirección oficial.
 - 🟣 **Reportes de las usuarias**: poca luz, acoso, calles solitarias, seguimiento en auto o lotes baldíos. Otras mujeres pueden confirmar con "👀 Yo también lo vi".
-- 🟠 **Zonas seguras**: negocios como estéticas, cafés, farmacias o librerías que se registran para recibir a quien lo necesite y dicen qué ofrecen (refugio temporal, cargar el celular, baño, esperar transporte).
+- 🟠 **Zonas seguras de la comunidad**: negocios como estéticas, cafés, farmacias o librerías que se registran para recibir a quien lo necesite y dicen qué ofrecen (refugio temporal, cargar el celular, baño, esperar transporte).
 - 🧡 **Botón "Zona segura más cercana"**: con tu ubicación, te muestra al instante a dónde ir y cuánto tardas caminando.
 
 Los datos se comparten **en vivo**: lo que una usuaria reporta, todas lo ven al momento.

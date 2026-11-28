@@ -196,3 +196,15 @@ html, body {
 .popup a.btn { text-decoration: none; color: var(--ink); }
 .btn:disabled { opacity: .6; cursor: default; }
 .place-list li.empty { border-left-color: var(--line); cursor: default; color: var(--muted); }
+
+/* Puntos Naranja oficiales */
+.dot.official { background: var(--orange-dark); color: #fff; font-size: 9px; display: inline-grid; place-items: center; width: 14px; height: 14px; }
+.pin.official { background: var(--orange-dark); color: #fff; display: grid; place-items: center; font-size: 12px; }
+.pin.official.approx { opacity: .85; }
+.stats.three { grid-template-columns: 1fr 1fr 1fr; }
+.place-list li.official { border-left-color: var(--orange-dark); }
+.official-list { margin-top: 8px; max-height: 320px; overflow-y: auto; }
+.official-list a { font-size: 12px; color: var(--orange-dark); }
+.popup .tag.official { background: var(--orange-dark); color: #fff; }
+.popup .warn { font-size: 11px; color: var(--muted); }
+details summary { cursor: pointer; font-size: 14px; }

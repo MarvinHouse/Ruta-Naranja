@@ -2,7 +2,7 @@
 
 const $ = (sel) => document.querySelector(sel);
 
-const map = L.map("map", { zoomControl: true }).setView(DEFAULT_CENTER, 16);
+const map = L.map("map", { zoomControl: true }).setView(DEFAULT_CENTER, 13);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: "&copy; OpenStreetMap",
@@ -48,7 +48,19 @@ function fmtDist(m) {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
 }
 
+const officialMapped = OFFICIAL.filter((o) => o.lat != null);
+
+function directionsUrl(p) {
+  const dest = p.kind === "official"
+    ? encodeURIComponent(`${p.name}, ${p.address}, Chihuahua, Chih.`)
+    : `${p.lat},${p.lng}`;
+  return `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${dest}`;
+}
+
 function icon(p, extra = "") {
+  if (p.kind === "official") {
+    return L.divIcon({ className: "", html: `<div class="pin official ${p.approx ? "approx" : ""} ${extra}">★</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+  }
   if (p.kind === "safe") {
     return L.divIcon({ className: "", html: `<div class="pin safe ${extra}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
   }
@@ -57,6 +69,18 @@ function icon(p, extra = "") {
 
 // ---------- popups ----------
 function popupHtml(p) {
+  if (p.kind === "official") {
+    return `<div class="popup">
+      <span class="tag official">★ Punto Naranja oficial</span>
+      <h3>${esc(p.name)}</h3>
+      <p>${esc(p.address)}</p>
+      <p>Personal capacitado para recibirte, orientarte y avisar a Seguridad Pública. Programa del Municipio de Chihuahua.</p>
+      ${p.approx ? `<p class="warn">📍 El pin es aproximado; "Cómo llegar" usa la dirección oficial.</p>` : ""}
+      <div class="actions">
+        <a class="btn" target="_blank" rel="noopener" href="${directionsUrl(p)}">Cómo llegar</a>
+      </div>
+    </div>`;
+  }
   const voted = DB.hasVoted(p.id);
   if (p.kind === "safe") {
     const offers = (p.offers || []).map((o) => `<span>${esc(o)}</span>`).join("");
@@ -69,7 +93,7 @@ function popupHtml(p) {
       <p><small>${p.votes || 0} mujeres confían en este lugar</small></p>
       <div class="actions">
         <button class="btn" data-vote="${esc(p.id)}" ${voted ? "disabled" : ""}>${voted ? "✔ Votaste" : "🧡 Confío en este lugar"}</button>
-        <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${p.lat},${p.lng}">Cómo llegar</a>
+        <a class="btn" target="_blank" rel="noopener" href="${directionsUrl(p)}">Cómo llegar</a>
       </div>
     </div>`;
   }
@@ -106,16 +130,13 @@ map.on("popupopen", (e) => {
 function render(reopenId) {
   layer.clearLayers();
   markers.clear();
-  const showSafe = $("#f-safe").checked;
-  const showReport = $("#f-report").checked;
-
-  for (const p of places) {
-    if ((p.kind === "safe" && !showSafe) || (p.kind === "report" && !showReport)) continue;
+  for (const p of visible()) {
     const m = L.marker([p.lat, p.lng], { icon: icon(p) }).bindPopup(() => popupHtml(p), { maxWidth: 260 });
     m.addTo(layer);
     markers.set(p.id, m);
   }
 
+  $("#count-official").textContent = OFFICIAL.length;
   $("#count-safe").textContent = places.filter((p) => p.kind === "safe").length;
   $("#count-report").textContent = places.filter((p) => p.kind === "report").length;
   renderList();
@@ -123,12 +144,19 @@ function render(reopenId) {
   if (reopenId && markers.has(reopenId)) markers.get(reopenId).openPopup();
 }
 
-function renderList() {
-  const origin = me || map.getCenter();
+function visible() {
+  const showOfficial = $("#f-official").checked;
   const showSafe = $("#f-safe").checked;
   const showReport = $("#f-report").checked;
-  const items = places
-    .filter((p) => (p.kind === "safe" ? showSafe : showReport))
+  return [
+    ...(showOfficial ? officialMapped : []),
+    ...places.filter((p) => (p.kind === "safe" ? showSafe : showReport)),
+  ];
+}
+
+function renderList() {
+  const origin = me || map.getCenter();
+  const items = visible()
     .map((p) => ({ p, d: distM(origin, [p.lat, p.lng]) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, 8);
@@ -139,17 +167,18 @@ function renderList() {
     return;
   }
   ul.innerHTML = items
-    .map(({ p, d }) => `<li class="${p.kind}" data-id="${esc(p.id)}">
-      ${p.kind === "safe" ? "🧡 " + esc(p.name) : esc(p.danger)}
-      <small>${fmtDist(d)} · ${p.kind === "safe" ? esc(p.category) : esc(p.when_text)}</small>
-    </li>`)
+    .map(({ p, d }) => {
+      const title = p.kind === "official" ? "★ " + esc(p.name) : p.kind === "safe" ? "🧡 " + esc(p.name) : esc(p.danger);
+      const sub = p.kind === "official" ? esc(p.address) : p.kind === "safe" ? esc(p.category) : esc(p.when_text);
+      return `<li class="${p.kind}" data-id="${esc(p.id)}">${title}<small>${fmtDist(d)} · ${sub}</small></li>`;
+    })
     .join("");
 }
 
 $("#place-list").addEventListener("click", (e) => {
   const li = e.target.closest("li[data-id]");
   if (!li) return;
-  const p = places.find((x) => x.id === li.dataset.id);
+  const p = [...officialMapped, ...places].find((x) => x.id === li.dataset.id);
   if (!p) return;
   map.flyTo([p.lat, p.lng], 17, { duration: 0.6 });
   markers.get(p.id)?.openPopup();
@@ -239,6 +268,7 @@ $("#form").addEventListener("submit", async (e) => {
 });
 
 // ---------- filtros ----------
+$("#f-official").addEventListener("change", () => render());
 $("#f-safe").addEventListener("change", () => render());
 $("#f-report").addEventListener("change", () => render());
 map.on("moveend", () => { if (!me) renderList(); });
@@ -276,14 +306,14 @@ $("#btn-nearest").addEventListener("click", async () => {
     origin = map.getCenter();
     toast("Sin tu ubicación: buscamos desde el centro del mapa.");
   }
-  const safe = places.filter((p) => p.kind === "safe");
+  const safe = [...officialMapped, ...places.filter((p) => p.kind === "safe")];
   if (!safe.length) return toast("Todavía no hay zonas seguras registradas.");
 
   const best = safe
     .map((p) => ({ p, d: distM(origin, [p.lat, p.lng]) }))
     .sort((a, b) => a.d - b.d)[0];
 
-  $("#f-safe").checked = true;
+  $(best.p.kind === "official" ? "#f-official" : "#f-safe").checked = true;
   render();
   const target = L.latLng(best.p.lat, best.p.lng);
   if (routeLine) map.removeLayer(routeLine);
@@ -307,6 +337,13 @@ if (DB.isLive) {
     toast("Datos de ejemplo restablecidos");
   });
 }
+
+// ---------- lista oficial completa ----------
+$("#official-source").href = OFFICIAL_SOURCE;
+$("#official-list").innerHTML = OFFICIAL.map((o) => `<li class="official">
+  ★ ${esc(o.name)}<small>${esc(o.address)}</small>
+  <a target="_blank" rel="noopener" href="${directionsUrl(o)}">Cómo llegar →</a>
+</li>`).join("");
 
 // ---------- arranque ----------
 refresh();
